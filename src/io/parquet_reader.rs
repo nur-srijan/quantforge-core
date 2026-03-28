@@ -54,7 +54,7 @@ pub fn load_bars(path: &Path, asset_id: AssetId) -> Result<Vec<Event>, ParquetRe
     let mut events: Vec<Event> = Vec::new();
 
     // Read row-group by row-group to keep memory footprint small.
-    for (_rg_idx, rg_meta) in metadata.row_groups.iter().enumerate() {
+    for rg_meta in metadata.row_groups.iter() {
         let chunks = parquet_read::read_columns_many(
             &mut reader,
             rg_meta,

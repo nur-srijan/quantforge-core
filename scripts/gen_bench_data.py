@@ -1,4 +1,3 @@
-#!../../venv/bin/python3
 """
 Generate a 1M-row synthetic OHLCV Parquet file for benchmarking.
 Usage: python scripts/gen_bench_data.py

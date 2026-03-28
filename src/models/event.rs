@@ -30,6 +30,8 @@ pub struct Bar {
 pub struct OrderFill {
     pub timestamp: Timestamp,
     pub order_id: u64,
+    pub asset_id: AssetId,
+    pub side: crate::models::order::Side,
     pub price: Price,
     pub qty: Quantity,
 }
