@@ -1,0 +1,6 @@
+/target
+.venv/
+.env
+benches/data/
+.DS_Store
+.idea/
