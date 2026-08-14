@@ -5,15 +5,22 @@ edition = "2021"
 
 [lib]
 name = "core_engine"
-crate-type = ["lib"]
+crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 thiserror = "1"
 serde = { version = "1", features = ["derive"] }
+pyo3 = { version = "0.24", features = ["extension-module", "abi3-py312"], optional = true }
 
 # arrow2: low-level Parquet read with zero-copy Arrow buffers
 # We enable only what we need to keep compile times minimal
-arrow2 = { version = "0.18", features = ["io_parquet", "io_parquet_compression"] }
+arrow2 = { version = "0.18", features = ["io_parquet", "io_parquet_compression", "io_ipc"] }
+
+# Rayon: work-stealing data parallelism for the parameter optimizer
+rayon = "1"
+
+[features]
+python = ["pyo3"]
 
 [dev-dependencies]
 criterion = { version = "0.5", features = ["html_reports"] }

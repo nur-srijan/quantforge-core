@@ -28,6 +28,22 @@ impl Portfolio {
         }
     }
 
+    /// Get a reference to the position for `asset_id`, if it exists and is non-zero.
+    #[inline]
+    pub fn position(&self, asset_id: AssetId) -> Option<&Position> {
+        self.positions.get(&asset_id).filter(|p| p.qty != 0)
+    }
+
+    /// Return all non-zero positions as a vec of `(asset_id, qty, avg_entry_price)`.
+    /// Useful for building Python-facing snapshots.
+    pub fn positions_vec(&self) -> Vec<(AssetId, i64, i64)> {
+        self.positions
+            .values()
+            .filter(|p| p.qty != 0)
+            .map(|p| (p.asset_id, p.qty, p.avg_entry_price))
+            .collect()
+    }
+
     /// Apply a completed fill to the portfolio state.
     ///
     /// - Buy → deduct (price * qty + commission) from cash, increase position
@@ -36,10 +52,10 @@ impl Portfolio {
     pub fn apply_fill(
         &mut self,
         fill: &OrderFill,
-        side: Side,
         commission: Price,
-        asset_id: AssetId,
     ) {
+        let side = fill.side;
+        let asset_id = fill.asset_id;
         let notional = fixed_point::mul(fill.price, fill.qty)
             .expect("overflow computing notional — check qty/price scale");
 
@@ -154,12 +170,12 @@ mod tests {
         (v * SCALE_FACTOR as f64).round() as i64
     }
 
-    fn make_fill(asset_id: u32, price: f64, qty: f64) -> OrderFill {
+    fn make_fill(asset_id: u32, side: crate::models::order::Side, price: f64, qty: f64) -> OrderFill {
         OrderFill {
             timestamp: 1000,
             order_id: 1,
             asset_id,
-            side: crate::models::order::Side::Buy,
+            side,
             price: scaled(price),
             qty: scaled(qty),
         }
@@ -168,8 +184,8 @@ mod tests {
     #[test]
     fn test_buy_reduces_cash_and_adds_position() {
         let mut p = Portfolio::new(scaled(100_000.0));
-        let fill = make_fill(1, 50.0, 1.0);
-        p.apply_fill(&fill, Side::Buy, 0, 1);
+        let fill = make_fill(1, Side::Buy, 50.0, 1.0);
+        p.apply_fill(&fill, 0);
         let expected_cash = scaled(100_000.0) - scaled(50.0);
         assert_eq!(p.cash, expected_cash);
         assert_eq!(p.positions[&1].qty, scaled(1.0));
@@ -179,8 +195,8 @@ mod tests {
     #[test]
     fn test_sell_opens_short() {
         let mut p = Portfolio::new(scaled(100_000.0));
-        let fill = make_fill(1, 50.0, 1.0);
-        p.apply_fill(&fill, Side::Sell, 0, 1);
+        let fill = make_fill(1, Side::Sell, 50.0, 1.0);
+        p.apply_fill(&fill, 0);
         assert_eq!(p.positions[&1].qty, -scaled(1.0));
         assert!(p.cash > scaled(100_000.0));
     }
@@ -188,8 +204,8 @@ mod tests {
     #[test]
     fn test_vwap_avg_entry_price() {
         let mut p = Portfolio::new(scaled(100_000.0));
-        p.apply_fill(&make_fill(1, 100.0, 1.0), Side::Buy, 0, 1);
-        p.apply_fill(&make_fill(1, 200.0, 1.0), Side::Buy, 0, 1);
+        p.apply_fill(&make_fill(1, Side::Buy, 100.0, 1.0), 0);
+        p.apply_fill(&make_fill(1, Side::Buy, 200.0, 1.0), 0);
         let avg = p.positions[&1].avg_entry_price;
         let expected = scaled(150.0);
         assert!((avg - expected).abs() <= 2, "avg={avg} expected≈{expected}");
@@ -198,7 +214,7 @@ mod tests {
     #[test]
     fn test_total_equity_long() {
         let mut p = Portfolio::new(scaled(100_000.0));
-        p.apply_fill(&make_fill(1, 100.0, 1.0), Side::Buy, 0, 1);
+        p.apply_fill(&make_fill(1, Side::Buy, 100.0, 1.0), 0);
         let mut prices = HashMap::new();
         prices.insert(1u32, scaled(110.0)); // price rose $10
         // equity = (100_000 - 100) cash + 110 position = 100_010
@@ -210,7 +226,7 @@ mod tests {
     #[test]
     fn test_trade_log_populated() {
         let mut p = Portfolio::new(scaled(10_000.0));
-        p.apply_fill(&make_fill(1, 50.0, 2.0), Side::Buy, 0, 1);
+        p.apply_fill(&make_fill(1, Side::Buy, 50.0, 2.0), 0);
         assert_eq!(p.trades.len(), 1);
         assert_eq!(p.trades[0].side, Side::Buy);
     }

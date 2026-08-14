@@ -4,3 +4,7 @@
 benches/data/
 .DS_Store
 .idea/
+.log/
+*.pyc
+*.so
+results/

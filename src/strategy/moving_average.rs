@@ -67,7 +67,13 @@ impl MovingAverageCross {
 }
 
 impl Strategy for MovingAverageCross {
-    fn on_bar(&mut self, bar: &Bar, _portfolio: &Portfolio, engine: &mut MatchingEngine) {
+    fn on_bar(
+        &mut self,
+        bar: &Bar,
+        _portfolio: &Portfolio,
+        engine: &mut MatchingEngine,
+        _prices: &std::collections::HashMap<crate::models::types::AssetId, crate::models::types::Price>,
+    ) {
         if bar.asset_id != self.asset_id {
             return;
         }

@@ -1,0 +1,19 @@
+[build-system]
+requires = ["maturin>=1.5,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "core_engine"
+requires-python = ">=3.12"
+description = "High-speed backtesting engine with a Rust core"
+version = "0.1.0"
+dependencies = ["pyarrow", "pyyaml"]
+
+[project.scripts]
+core-engine = "core_engine.cli:main"
+
+[tool.maturin]
+# Build the Python extension from the Rust lib
+features = ["pyo3/extension-module"]
+python-source = "python"
+module-name = "core_engine._core"

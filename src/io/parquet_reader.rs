@@ -134,3 +134,30 @@ pub fn load_bars(path: &Path, asset_id: AssetId) -> Result<Vec<Event>, ParquetRe
 
     Ok(events)
 }
+
+/// Load OHLCV bars from **multiple** Parquet files, each tagged with its `asset_id`,
+/// and merge them into a single chronologically-sorted `Vec<Event>`.
+///
+/// Used for multi-asset backtesting: pass one `(path, asset_id)` pair per instrument.
+/// The merged stream is sorted by timestamp so the event loop processes all assets
+/// at the same point in time together.
+///
+/// Performance note: loading is sequential (I/O-bound); the merge-sort is
+/// O(N·M·log(N·M)) which is negligible for the typical N ≤ 20 assets case.
+pub fn load_bars_multi<P: AsRef<Path>>(
+    sources: &[(P, AssetId)],
+) -> Result<Vec<Event>, ParquetReaderError> {
+    let mut all_events: Vec<Event> = Vec::new();
+
+    for (path, asset_id) in sources {
+        let asset_events = load_bars(path.as_ref(), *asset_id)?;
+        all_events.extend(asset_events);
+    }
+
+    // sort_unstable_by_key is faster than stable sort and correct —
+    // equal-timestamp ties within the same bar-batch don't affect strategy correctness
+    // because the event loop groups them all before calling on_bars().
+    all_events.sort_unstable_by_key(|e| e.timestamp());
+
+    Ok(all_events)
+}

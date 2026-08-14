@@ -1,0 +1,20 @@
+# QuantForge Backtest Configuration
+# Run with: core-engine run python/examples/config.yaml
+
+data_path: "benches/data/ohlcv_1m.parquet"
+asset_id: 1
+initial_cash: 100000.0
+commission_bps: 1
+slippage_bps: 1
+
+strategy:
+  # Fully-qualified Python class path (relative to the directory you run from)
+  class: "python.examples.sma_cross.MovingAverageCross"
+  args:
+    asset_id: 1
+    fast: 10
+    slow: 30
+
+export:
+  equity_csv: "results/equity_curve.csv"
+  trades_parquet: "results/trades.parquet"

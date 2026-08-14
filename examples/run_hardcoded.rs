@@ -30,7 +30,7 @@ fn main() {
     let strategy = MovingAverageCross::new(1, 10, 30);
 
     let t1 = Instant::now();
-    let result = run(events, strategy, config);
+    let result = run(&events, strategy, config);
     let run_ms = t1.elapsed().as_millis();
 
     println!("---");

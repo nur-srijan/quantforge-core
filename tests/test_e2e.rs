@@ -1,10 +1,10 @@
-/// End-to-end integration test: 100-bar synthetic run.
-///
-/// Validates:
-/// - Equity curve is populated (one entry per bar)
-/// - At least one trade is executed
-/// - Final cash + position value is non-zero
-/// - No panics in the full run
+//! End-to-end integration test: 100-bar synthetic run.
+//!
+//! Validates:
+//! - Equity curve is populated (one entry per bar)
+//! - At least one trade is executed
+//! - Final cash + position value is non-zero
+//! - No panics in the full run
 
 #[cfg(test)]
 mod tests {
@@ -44,7 +44,7 @@ mod tests {
         let events = make_bars(100);
         let config = EngineConfig::default();
         let strategy = MovingAverageCross::new(1, 5, 20);
-        let result = run(events, strategy, config);
+        let result = run(&events, strategy, config);
         assert_eq!(result.bars_processed, 100);
     }
 
@@ -53,7 +53,7 @@ mod tests {
         let events = make_bars(100);
         let config = EngineConfig::default();
         let strategy = MovingAverageCross::new(1, 5, 20);
-        let result = run(events, strategy, config);
+        let result = run(&events, strategy, config);
         assert!(
             result.total_trades > 0,
             "Expected at least one trade. Check SMA periods vs bar count."
@@ -65,7 +65,7 @@ mod tests {
         let events = make_bars(100);
         let config = EngineConfig::default();
         let strategy = MovingAverageCross::new(1, 5, 20);
-        let result = run(events, strategy, config);
+        let result = run(&events, strategy, config);
         assert!(
             result.final_equity > 0,
             "final_equity={} expected > 0",
@@ -76,7 +76,7 @@ mod tests {
     #[test]
     fn test_zero_bars_no_panic() {
         let result = run(
-            vec![],
+            &[],
             MovingAverageCross::new(1, 5, 20),
             EngineConfig::default(),
         );
@@ -93,7 +93,7 @@ mod tests {
             commission_bps: 1,
             slippage_bps: 1,
         };
-        let result = run(events, MovingAverageCross::new(1, 5, 20), config);
+        let result = run(&events, MovingAverageCross::new(1, 5, 20), config);
         // No trades → equity == initial cash
         assert_eq!(result.final_equity, config.initial_cash);
         assert_eq!(result.pnl, 0);
